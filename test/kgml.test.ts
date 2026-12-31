@@ -57,6 +57,18 @@ describe('a metabolic pathway', () => {
     expect(label('cpd:C00122')).toBe('Fumarate')
   })
 
+  it('labels linked pathways with their whole names', () => {
+    const maps = tca.nodes.filter((n) => n.attributes.KEGG_NODE_TYPE === 'map')
+    for (const { attributes } of maps) {
+      expect(attributes.KEGG_NODE_LABEL_LIST_FIRST).toBe(
+        attributes.KEGG_NODE_LABEL,
+      )
+    }
+    expect(
+      maps.some((n) => String(n.attributes.KEGG_NODE_LABEL).startsWith('Valine, ')),
+    ).toBe(true)
+  })
+
   it('draws a reaction as substrate -> enzyme -> product', () => {
     const reaction = tca.edges.filter((e) => e.attributes.name === 'rn:R00412')
     const enzyme = tca.nodes[0].id
@@ -112,6 +124,26 @@ describe('a signaling pathway', () => {
       KEGG_EDGE_SUBTYPES: ['activation', 'phosphorylation'],
       KEGG_EDGE_LABEL: '+p',
     })
+  })
+})
+
+describe('line style and arrow', () => {
+  it.each([
+    [['activation'], undefined, 'triangle'],
+    [['activation', 'indirect effect'], 'dashed', 'triangle'],
+    [['inhibition', 'indirect effect'], 'dashed', 'tee'],
+    [['indirect effect', 'inhibition'], 'dashed', 'tee'],
+    [['indirect effect'], 'dashed', 'triangle'],
+    [['phosphorylation'], undefined, undefined],
+  ])('of %j', (subtypes, line, arrow) => {
+    const inside = subtypes.map((s) => `<subtype name="${s}" value=""/>`).join('')
+    const { edges } = map(
+      entry(1, 'gene') +
+        entry(2, 'gene') +
+        `<relation entry1="1" entry2="2" type="PPrel">${inside}</relation>`,
+    )
+    expect(edges[0].attributes.KEGG_EDGE_LINE_STYLE).toBe(line)
+    expect(edges[0].attributes.KEGG_EDGE_ARROW).toBe(arrow)
   })
 })
 

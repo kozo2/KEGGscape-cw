@@ -12,6 +12,9 @@
  * - A compound without a known name (a glycan, a new compound) is labelled with
  *   its ID instead of nothing.
  * - An edge to an entry that the file lacks is left out.
+ * - A linked pathway is labelled with its whole name, commas included.
+ * - Line style and arrow depend on all subtypes of a relation, not only the
+ *   first, and have columns of their own.
  */
 import type { KgmlEntry, KgmlPathway, KgmlRelation } from './parseKgml'
 
@@ -60,6 +63,31 @@ const EDGE_LABELS: ReadonlyMap<string, string> = new Map([
   ['expression', 'e'],
 ])
 
+const LINE_STYLES: ReadonlyMap<string, string> = new Map([
+  ['maplink', 'dashed'],
+  ['state change', 'dotted'],
+  ['binding/association', 'dashed'],
+  ['indirect effect', 'dashed'],
+])
+
+const ARROWS: ReadonlyMap<string, string> = new Map([
+  ['irreversible', 'triangle'],
+  ['activation', 'triangle'],
+  ['inhibition', 'tee'],
+  ['expression', 'triangle'],
+  ['repression', 'tee'],
+])
+
+const firstMatch = (
+  subtypes: string[],
+  values: ReadonlyMap<string, string>,
+): string | undefined => subtypes.flatMap((name) => values.get(name) ?? [])[0]
+
+/** "indirect effect" has an arrow only if no other subtype gives one. */
+const arrowOf = (subtypes: string[]): string | undefined =>
+  firstMatch(subtypes, ARROWS) ??
+  (subtypes.includes('indirect effect') ? 'triangle' : undefined)
+
 const GLOBAL_MAPS: ReadonlySet<string> = new Set(['01100', '01110', '01120'])
 
 const color = (value: string | undefined): string | undefined =>
@@ -107,8 +135,6 @@ class PathwayMapper {
           KEGG_NODE_FILL_COLOR:
             color(entry.graphics?.bgcolor) ??
             (isMap ? GLOBAL_MAP_FILL_COLOR : undefined),
-          // Without this, the label is the name up to its first comma.
-          ...(isMap && { KEGG_NODE_LABEL_LIST_FIRST: entry.graphics?.name }),
         })
       } else {
         // The other entries are lines. A reaction has the ID of its line.
@@ -170,7 +196,10 @@ class PathwayMapper {
       KEGG_NODE_LABEL_LIST_FIRST:
         entry.type === 'compound'
           ? (this.compoundName(keggIds[0]) ?? labels?.[0])
-          : labels?.[0],
+          : // The commas of a gene separate aliases; those of a map do not.
+            entry.type === 'map'
+            ? graphics?.name
+            : labels?.[0],
     }
 
     const coords = graphics?.coords
@@ -261,11 +290,18 @@ class PathwayMapper {
     const source = this.nodeByEntry.get(sourceEntry)
     const target = this.nodeByEntry.get(targetEntry)
     if (source === undefined || target === undefined) return
+    const subtypes = attributes.KEGG_EDGE_SUBTYPES
     this.edges.push({
       id: this.edges.length,
       source: source.id,
       target: target.id,
-      attributes: defined(attributes),
+      attributes: defined({
+        ...attributes,
+        ...(Array.isArray(subtypes) && {
+          KEGG_EDGE_LINE_STYLE: firstMatch(subtypes, LINE_STYLES),
+          KEGG_EDGE_ARROW: arrowOf(subtypes),
+        }),
+      }),
     })
     this.connected.add(`${sourceEntry} ${targetEntry}`)
     this.connected.add(`${targetEntry} ${sourceEntry}`)

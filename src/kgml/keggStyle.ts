@@ -37,10 +37,6 @@ const discrete = (
 const byType = (values: Record<string, Value>): Mapping =>
   discrete('KEGG_NODE_TYPE', 'string', values)
 
-/** A list is looked up by its first value, as in Cytoscape Desktop. */
-const bySubtype = (values: Record<string, Value>): Mapping =>
-  discrete('KEGG_EDGE_SUBTYPES', 'list_of_string', values)
-
 const labelPosition = (below: boolean): Value => ({
   HORIZONTAL_ALIGN: 'center',
   VERTICAL_ALIGN: below ? 'top' : 'center',
@@ -119,20 +115,8 @@ export function keggStyle(isGlobal: boolean) {
     EDGE_LABEL: passthrough('KEGG_EDGE_LABEL'),
     EDGE_LINE_COLOR: passthrough('KEGG_EDGE_COLOR'),
     EDGE_TARGET_ARROW_COLOR: passthrough('KEGG_EDGE_COLOR'),
-    EDGE_LINE_STYLE: bySubtype({
-      maplink: 'dashed',
-      'state change': 'dotted',
-      'binding/association': 'dashed',
-      'indirect effect': 'dashed',
-    }),
-    EDGE_TARGET_ARROW_SHAPE: bySubtype({
-      irreversible: 'triangle',
-      activation: 'triangle',
-      inhibition: 'tee',
-      expression: 'triangle',
-      repression: 'tee',
-      'indirect effect': 'triangle',
-    }),
+    EDGE_LINE_STYLE: passthrough('KEGG_EDGE_LINE_STYLE'),
+    EDGE_TARGET_ARROW_SHAPE: passthrough('KEGG_EDGE_ARROW'),
   }
 
   return {

@@ -33,6 +33,9 @@ Right-click a node for:
   instead of text. The other columns keep their names and values.
 - The map 01120 (microbial metabolism in diverse environments) is drawn as a
   global map, like 01100 and 01110.
+- Linked pathways show their whole name, not only the part before a comma.
+- Indirect effects are always dashed. Line style and arrow come from the new
+  columns `KEGG_EDGE_LINE_STYLE` and `KEGG_EDGE_ARROW`.
 - There is no REST endpoint for automation.
 
 ## Develop

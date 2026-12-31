@@ -38,6 +38,8 @@ const EDGE_COLUMNS = declare({
   KEGG_REACTION_GENE: 'string',
   KEGG_EDGE_SUBTYPES: 'list_of_string',
   KEGG_EDGE_LABEL: 'string',
+  KEGG_EDGE_LINE_STYLE: 'string',
+  KEGG_EDGE_ARROW: 'string',
   KEGG_EDGE_COLOR: 'string',
   KEGG_EDGE_COLOR_BG: 'string',
 })
